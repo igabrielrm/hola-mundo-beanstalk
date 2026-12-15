@@ -1,0 +1,49 @@
+﻿name: Deploy to AWS Elastic Beanstalk (QA & PROD)
+
+on:
+  push:
+    branches:
+      - main
+      - qa
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials (Learner Lab)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Create deployment ZIP
+        run: zip -r deploy.zip server.js package.json README.md
+
+      - name: Deploy to Elastic Beanstalk
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          S3_BUCKET="elasticbeanstalk-us-east-1-${ACCOUNT_ID}"
+          VERSION_LABEL="${GITHUB_REF_NAME}-${GITHUB_SHA::7}"
+          S3_KEY="hola-mundo-beanstalk/${VERSION_LABEL}.zip"
+
+          if [ "$GITHUB_REF_NAME" == "main" ]; then
+            ENV_NAME="Hola-mundo-beanstalk-env"
+          else
+            ENV_NAME="Hola-mundo-beanstalk-qa"
+          fi
+
+          aws s3 cp deploy.zip "s3://${S3_BUCKET}/${S3_KEY}"
+          aws elasticbeanstalk create-application-version \
+            --application-name hola-mundo-beanstalk \
+            --version-label "${VERSION_LABEL}" \
+            --source-bundle S3Bucket="${S3_BUCKET}",S3Key="${S3_KEY}"
+
+          aws elasticbeanstalk update-environment \
+            --application-name hola-mundo-beanstalk \
+            --environment-name "${ENV_NAME}" \
+            --version-label "${VERSION_LABEL}"
