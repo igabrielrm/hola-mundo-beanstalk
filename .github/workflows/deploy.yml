@@ -1,4 +1,4 @@
-﻿name: Deploy to AWS Elastic Beanstalk (QA & PROD)
+name: Deploy to AWS Elastic Beanstalk (QA & PROD)
 
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
           if [ "$GITHUB_REF_NAME" == "main" ]; then
             ENV_NAME="Hola-mundo-beanstalk-env"
           else
-            ENV_NAME="Hola-mundo-beanstalk-qa"
+            ENV_NAME="Hola-mundo-beanstalk-env-qa"
           fi
 
           aws s3 cp deploy.zip "s3://${S3_BUCKET}/${S3_KEY}"
